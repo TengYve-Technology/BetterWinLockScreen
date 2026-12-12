@@ -54,3 +54,9 @@ build.bat
 - **Google Sans：** 项目文件中包含该字体，但当前文件未附带许可证。重新分发包含此字体的版本前，请先确认相关授权。
 
 感谢以上项目、工具和资源的作者及维护者喵呜！！更多第三方版权和许可信息请参阅 [`THIRD_PARTY_NOTICES.txt`](THIRD_PARTY_NOTICES.txt) 及各组件目录中的许可文件。
+
+## 贡献者
+
+---
+
+![](https://github.com/TengYve-Technology/BetterWinLockScreen/graphs/contributors)
