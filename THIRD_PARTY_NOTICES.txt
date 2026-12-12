@@ -1,0 +1,26 @@
+Third-party components
+
+Material Web 2.5.0
+Copyright Google LLC. Bundled from the official @material/web package as a
+self-contained browser module. Licensed under Apache License 2.0; see
+vendor/LICENSE-MATERIAL-WEB.txt.
+The bundled Lit dependencies are licensed under BSD 3-Clause; see the license
+files in vendor/licenses. tslib is licensed under 0BSD; see
+vendor/licenses/LICENSE-TSLIB.txt.
+
+Source Han Sans SC
+Copyright Adobe. Source Han Sans SC Regular, version 2.005R, is licensed under
+the SIL Open Font License 1.1; see assets/fonts/OFL.txt.
+
+FFmpeg
+The supplied FFmpeg full build is a separate executable and is licensed under
+GPLv3. Keep its LICENSE and README.txt in
+ffmpeg-2026-12-03-git-979c397ce7-full_build. The corresponding FFmpeg source
+revision is https://github.com/FFmpeg/FFmpeg/commit/979c397ce7. Redistribution
+of the executable requires compliance with its GPLv3 terms, including making
+the corresponding source available.
+
+Google Sans
+Google Sans font files were supplied in the workspace under GoogleSans-v14.000.
+No license file was supplied with those files; verify that you have the right
+to redistribute them before distributing a package that includes them.

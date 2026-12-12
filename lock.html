@@ -1,0 +1,705 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self' data:; img-src 'self' data:; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; connect-src 'none'; object-src 'none'; base-uri 'none';">
+  <title>Lock Screen</title>
+  <style>
+    @font-face {
+      font-family: "Google Sans";
+      src: url("GoogleSans-v14.000/build/GoogleSans/variable/GoogleSans%5BGRAD%2Copsz%2Cwght%5D.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+    }
+
+    @font-face {
+      font-family: "Source Han Sans SC";
+      src: url("assets/fonts/SourceHanSansSC-Regular.otf") format("opentype");
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: light;
+      --primary: #6750a4;
+      --on-primary: #fff;
+      --glass-surface: rgba(250, 248, 255, .22);
+      --glass-border: rgba(255, 255, 255, .38);
+      --on-glass: #1d1b20;
+      --on-glass-variant: #49454f;
+      --error: #b3261e;
+      --font-stack: "Google Sans", "Source Han Sans SC", sans-serif;
+      font-family: var(--font-stack);
+      color: var(--on-glass);
+      background: #101014;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      margin: 0;
+      overflow: hidden;
+    }
+
+    body {
+      position: relative;
+      background: #101014;
+      font-family: var(--font-stack);
+    }
+
+    button, input { font: inherit; }
+
+    .backdrop, .scrim {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .backdrop {
+      display: none;
+      object-fit: cover;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    #videoBackdrop { object-fit: fill; }
+
+    .scrim {
+      z-index: 1;
+      pointer-events: none;
+      background: linear-gradient(180deg, rgba(10, 10, 14, .06), rgba(10, 10, 14, .14));
+    }
+
+    .scene {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      height: 100%;
+    }
+
+    .glass {
+      color: var(--on-glass);
+      border: 1px solid var(--glass-border);
+      background: var(--glass-surface);
+      -webkit-backdrop-filter: blur(30px) saturate(170%);
+      backdrop-filter: blur(30px) saturate(170%);
+      box-shadow: 0 16px 48px rgba(0, 0, 0, .17), inset 0 1px rgba(255, 255, 255, .22);
+    }
+
+    .dark-glass {
+      --glass-surface: rgba(15, 15, 20, .22);
+      --glass-border: rgba(255, 255, 255, .27);
+      --on-glass: #fff;
+      --on-glass-variant: rgba(255, 255, 255, .82);
+      --error: #ffb4ab;
+    }
+
+    /* 时间卡片：始终锚定在 .scene（整屏）左下角 */
+    .clock-card {
+      position: absolute;
+      left: clamp(24px, 4vw, 72px);
+      bottom: clamp(24px, 5vh, 58px);
+      min-width: 248px;
+      max-width: calc(100vw - 48px);
+      padding: 18px 28px 20px;
+      border-radius: 26px;
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    .scene.ready .clock-card {
+      animation: appear .7s .08s ease-out forwards;
+    }
+
+    .clock {
+      font-size: clamp(40px, 5.2vw, 72px);
+      font-weight: 600;
+      letter-spacing: -.045em;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, .08);
+    }
+
+    .welcome {
+      margin-top: 9px;
+      color: var(--on-glass-variant);
+      font-size: 15px;
+      line-height: 1.35;
+    }
+
+    .account-card {
+      position: absolute;
+      right: clamp(24px, 4vw, 72px);
+      bottom: clamp(24px, 5vh, 58px);
+      width: min(390px, calc(100vw - 48px));
+      padding: 24px;
+      border-radius: 30px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateX(28px) scale(.985);
+      transition: opacity .32s ease, transform .42s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .scene.active .account-card {
+      opacity: 1;
+      pointer-events: auto;
+      transform: translateX(0) scale(1);
+    }
+
+    .account-heading {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-bottom: 22px;
+    }
+
+    .avatar {
+      width: 58px;
+      height: 58px;
+      flex: 0 0 58px;
+      border: 1px solid var(--glass-border);
+      border-radius: 50%;
+      object-fit: cover;
+      background: var(--glass-surface);
+    }
+
+    .username {
+      overflow: hidden;
+      font-size: 18px;
+      font-weight: 600;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .account-label {
+      margin-top: 3px;
+      color: var(--on-glass-variant);
+      font-size: 13px;
+    }
+
+    .password {
+      width: 100%;
+      height: 54px;
+      padding: 0 16px;
+      color: var(--on-glass);
+      border: 1px solid var(--glass-border);
+      border-radius: 17px;
+      outline: none;
+      background: rgba(255, 255, 255, .10);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
+      caret-color: var(--primary);
+      transition: border-color .16s ease, box-shadow .16s ease, background .16s ease;
+    }
+
+    .dark-glass .password { background: rgba(0, 0, 0, .12); }
+    .password::placeholder { color: var(--on-glass-variant); opacity: .78; }
+    .password:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 36%, transparent);
+      background: rgba(255, 255, 255, .15);
+    }
+
+    .dark-glass .password:focus { background: rgba(0, 0, 0, .20); }
+
+    .unlock {
+      display: block;
+      width: 100%;
+      height: 50px;
+      margin-top: 12px;
+      color: var(--on-primary);
+      border: 0;
+      border-radius: 18px;
+      background: var(--primary);
+      box-shadow: 0 4px 14px color-mix(in srgb, var(--primary) 28%, transparent);
+      cursor: pointer;
+      font-size: 15px;
+      font-weight: 600;
+      transition: transform .14s ease, filter .14s ease;
+    }
+
+    .unlock:hover { filter: brightness(1.08); }
+    .unlock:active { transform: scale(.985); }
+
+    .error {
+      min-height: 21px;
+      margin: 10px 2px 0;
+      color: var(--error);
+      font-size: 13px;
+      line-height: 1.45;
+      opacity: 0;
+      transform: translateY(-3px);
+      transition: opacity .18s ease, transform .18s ease;
+    }
+
+    .error.show { opacity: 1; transform: translateY(0); }
+    .account-card.shake { animation: shake .32s ease; }
+
+    .modal {
+      position: fixed;
+      z-index: 5;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background: rgba(0, 0, 0, .42);
+      -webkit-backdrop-filter: blur(8px);
+      backdrop-filter: blur(8px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity .18s ease, visibility .18s ease;
+    }
+
+    .modal.show { opacity: 1; visibility: visible; pointer-events: auto; }
+
+    .dialog {
+      width: min(480px, 100%);
+      padding: 28px;
+      border-radius: 30px;
+      opacity: 0;
+      transform: translateY(10px) scale(.98);
+      transition: opacity .18s ease, transform .22s cubic-bezier(.2, .8, .2, 1);
+    }
+
+    .modal.show .dialog { opacity: 1; transform: translateY(0) scale(1); }
+    .dialog-title { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -.02em; }
+    .dialog-copy { margin: 12px 0 26px; color: var(--on-glass-variant); font-size: 15px; line-height: 1.55; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 10px; }
+
+    .dialog-button {
+      min-width: 104px;
+      height: 44px;
+      padding: 0 18px;
+      border: 1px solid var(--glass-border);
+      border-radius: 16px;
+      background: rgba(255, 255, 255, .10);
+      color: var(--on-glass);
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .dialog-button.primary {
+      border-color: var(--primary);
+      background: var(--primary);
+      color: var(--on-primary);
+    }
+
+    .dialog-button:hover { filter: brightness(1.08); }
+
+    .unlocked {
+      opacity: 0;
+      transform: scale(1.015);
+      transition: opacity .48s ease, transform .48s ease;
+    }
+
+    .media-error {
+      position: fixed;
+      right: 24px;
+      top: 24px;
+      z-index: 4;
+      max-width: min(440px, calc(100vw - 48px));
+      padding: 12px 16px;
+      border: 1px solid rgba(255, 255, 255, .2);
+      border-radius: 16px;
+      background: rgba(15, 15, 20, .64);
+      color: white;
+      -webkit-backdrop-filter: blur(18px);
+      backdrop-filter: blur(18px);
+      font-size: 13px;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity .2s ease;
+    }
+
+    .media-error.show { opacity: 1; }
+
+    @keyframes appear {
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    @keyframes shake {
+      20%, 60% { transform: translateX(-6px); }
+      40%, 80% { transform: translateX(6px); }
+    }
+
+    /* 窄屏：只缩小边距与字号，方位仍是左下角 */
+    @media (max-width: 760px) {
+      .clock-card { left: 20px; bottom: 20px; min-width: 0; padding: 14px 18px 16px; }
+      .clock { font-size: clamp(34px, 9vw, 54px); }
+      .welcome { display: none; }
+      .account-card { right: 20px; bottom: 20px; width: min(360px, calc(100vw - 40px)); padding: 20px; }
+    }
+
+    /* 矮屏：只缩小边距与控件高度，方位仍是左下角 */
+    @media (max-height: 500px) {
+      .clock-card { left: 16px; bottom: 16px; padding: 12px 18px 14px; }
+      .account-card { bottom: 16px; padding: 16px 20px; }
+      .account-heading { margin-bottom: 12px; }
+      .avatar { width: 46px; height: 46px; flex-basis: 46px; }
+      .password { height: 46px; }
+      .unlock { height: 42px; margin-top: 8px; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+<body>
+  <img id="staticBackdrop" class="backdrop" alt="">
+  <img id="videoBackdrop" class="backdrop" alt="">
+  <div class="scrim"></div>
+  <main id="scene" class="scene" aria-label="Lock screen">
+    <section id="clockCard" class="glass clock-card" aria-label="Clock">
+      <div id="clock" class="clock">--:--:--</div>
+      <div id="welcome" class="welcome"></div>
+    </section>
+
+    <form id="accountCard" class="glass account-card" autocomplete="off">
+      <div class="account-heading">
+        <img id="avatar" class="avatar" src="default_icon.png" alt="">
+        <div>
+          <div id="username" class="username">User</div>
+          <div id="accountLabel" class="account-label">Enter your password to unlock</div>
+        </div>
+      </div>
+      <input id="password" class="password" type="password" autocomplete="off" spellcheck="false"
+        aria-label="Password" placeholder="Password">
+      <button id="unlock" class="unlock" type="submit">Unlock</button>
+      <div id="error" class="error" aria-live="polite"></div>
+    </form>
+  </main>
+
+  <div id="restartModal" class="modal" aria-hidden="true">
+    <section class="glass dialog" role="dialog" aria-modal="true" aria-labelledby="dialogTitle" aria-describedby="dialogCopy">
+      <h1 id="dialogTitle" class="dialog-title">Security notice</h1>
+      <p id="dialogCopy" class="dialog-copy">The password has been incorrect more than 5 times. Do you want to restart the computer?</p>
+      <div class="dialog-actions">
+        <button id="cancelRestart" class="dialog-button" type="button">Cancel</button>
+        <button id="confirmRestart" class="dialog-button primary" type="button">Restart</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="mediaError" class="media-error" role="status"></div>
+
+  <script>
+    (() => {
+      const byId = id => document.getElementById(id);
+      const scene = byId("scene");
+      const staticBackdrop = byId("staticBackdrop");
+      const videoBackdrop = byId("videoBackdrop");
+      const password = byId("password");
+      const accountCard = byId("accountCard");
+      const error = byId("error");
+      const restartModal = byId("restartModal");
+      const mediaError = byId("mediaError");
+      let settings = { language: "en", timeFormat: "HH:mm:ss" };
+      let active = false;
+      let mediaErrorTimer = 0;
+      let lastPaletteUpdate = 0;
+      let videoUrl = "";
+
+      function bridge(message) {
+        const webview = window.chrome && window.chrome.webview;
+        if (!webview) {
+          showError(settings.language === "zh" ? "锁屏组件未连接。" : "The lock screen bridge is unavailable.");
+          return false;
+        }
+        webview.postMessage(message);
+        return true;
+      }
+
+      function showError(text) {
+        error.textContent = text;
+        error.classList.add("show");
+        accountCard.classList.remove("shake");
+        void accountCard.offsetWidth;
+        accountCard.classList.add("shake");
+      }
+
+      function activate(focusPassword) {
+        if (!active) {
+          active = true;
+          scene.classList.add("active");
+        }
+        if (focusPassword) password.focus({ preventScroll: true });
+      }
+
+      function formatClock(date) {
+        const hour24 = date.getHours();
+        const values = {
+          H: String(hour24),
+          HH: String(hour24).padStart(2, "0"),
+          h: String(hour24 % 12 || 12),
+          hh: String(hour24 % 12 || 12).padStart(2, "0"),
+          m: String(date.getMinutes()),
+          mm: String(date.getMinutes()).padStart(2, "0"),
+          s: String(date.getSeconds()),
+          ss: String(date.getSeconds()).padStart(2, "0"),
+          t: hour24 < 12 ? "AM" : "PM",
+          tt: hour24 < 12 ? "AM" : "PM"
+        };
+        const format = settings.timeFormat || "HH:mm:ss";
+        return format.replace(/%([HhIMSp])|HH|H|hh|h|mm|m|ss|s|tt|t/g, (token, cStyle) => {
+          if (cStyle) {
+            const map = { H: "HH", I: "hh", M: "mm", S: "ss", p: "tt" };
+            return values[map[cStyle] || cStyle] || token;
+          }
+          return values[token] || token;
+        });
+      }
+
+      function tick() {
+        byId("clock").textContent = formatClock(new Date());
+      }
+
+      function rgbToHsl(r, g, b) {
+        r /= 255; g /= 255; b /= 255;
+        const max = Math.max(r, g, b);
+        const min = Math.min(r, g, b);
+        const delta = max - min;
+        const l = (max + min) / 2;
+        if (!delta) return { h: 0, s: 0, l };
+        const s = delta / (1 - Math.abs(2 * l - 1));
+        let h;
+        if (max === r) h = 60 * (((g - b) / delta) % 6);
+        else if (max === g) h = 60 * ((b - r) / delta + 2);
+        else h = 60 * ((r - g) / delta + 4);
+        if (h < 0) h += 360;
+        return { h, s, l };
+      }
+
+      function luminance(r, g, b) {
+        const channel = value => {
+          const c = value / 255;
+          return c <= .04045 ? c / 12.92 : Math.pow((c + .055) / 1.055, 2.4);
+        };
+        return .2126 * channel(r) + .7152 * channel(g) + .0722 * channel(b);
+      }
+
+      function hslToRgb(h, s, l) {
+        h = ((h % 360) + 360) % 360 / 360;
+        s /= 100;
+        l /= 100;
+        const chroma = (1 - Math.abs(2 * l - 1)) * s;
+        const x = chroma * (1 - Math.abs((h * 6) % 2 - 1));
+        const m = l - chroma / 2;
+        let rgb;
+        if (h < 1 / 6) rgb = [chroma, x, 0];
+        else if (h < 2 / 6) rgb = [x, chroma, 0];
+        else if (h < 3 / 6) rgb = [0, chroma, x];
+        else if (h < 4 / 6) rgb = [0, x, chroma];
+        else if (h < 5 / 6) rgb = [x, 0, chroma];
+        else rgb = [chroma, 0, x];
+        return rgb.map(value => Math.round((value + m) * 255));
+      }
+
+      function contrast(first, second) {
+        const a = luminance(...first);
+        const b = luminance(...second);
+        return (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
+      }
+
+      function applyPalette(image) {
+        if (!image.complete || !image.naturalWidth || !image.naturalHeight) return;
+        try {
+          const canvas = document.createElement("canvas");
+          canvas.width = 32;
+          canvas.height = 32;
+          const context = canvas.getContext("2d", { willReadFrequently: true });
+          context.drawImage(image, 0, 0, canvas.width, canvas.height);
+          const pixels = context.getImageData(0, 0, canvas.width, canvas.height).data;
+          const bins = new Array(36).fill(0).map(() => ({ count: 0, hueX: 0, hueY: 0, saturation: 0 }));
+          let light = 0;
+          let samples = 0;
+          for (let i = 0; i < pixels.length; i += 4) {
+            const r = pixels[i];
+            const g = pixels[i + 1];
+            const b = pixels[i + 2];
+            const alpha = pixels[i + 3];
+            if (alpha < 32) continue;
+            const hsl = rgbToHsl(r, g, b);
+            const h = hsl.s < .08 ? 0 : Math.floor(hsl.h / 30) % 12;
+            const s = hsl.s < .25 ? 0 : hsl.s < .60 ? 1 : 2;
+            const bin = bins[h * 3 + s];
+            bin.count++;
+            bin.hueX += Math.cos(hsl.h * Math.PI / 180);
+            bin.hueY += Math.sin(hsl.h * Math.PI / 180);
+            bin.saturation += hsl.s;
+            light += luminance(r, g, b);
+            samples++;
+          }
+          if (!samples) return;
+          let selected = null;
+          let bestScore = -1;
+          for (const bin of bins) {
+            if (!bin.count) continue;
+            const averageSaturation = bin.saturation / bin.count;
+            const score = bin.count * (.5 + averageSaturation);
+            if (score > bestScore) {
+              selected = bin;
+              bestScore = score;
+            }
+          }
+          if (selected && selected.saturation / selected.count >= .08) {
+            const hue = (Math.atan2(selected.hueY, selected.hueX) * 180 / Math.PI + 360) % 360;
+            const saturation = Math.max(50, Math.min(78, selected.saturation / selected.count * 100));
+            const primary = `hsl(${hue.toFixed(1)} ${saturation.toFixed(1)}% 40%)`;
+            const primaryRgb = hslToRgb(hue, saturation, 40);
+            const white = [255, 255, 255];
+            const onSurface = [29, 27, 32];
+            document.documentElement.style.setProperty("--primary", primary);
+            document.documentElement.style.setProperty("--on-primary",
+              contrast(primaryRgb, white) >= contrast(primaryRgb, onSurface) ? "#fff" : "#1d1b20");
+          }
+          document.documentElement.classList.toggle("dark-glass", light / samples < .22);
+          canvas.width = 0;
+          canvas.height = 0;
+        } catch (_) {
+          document.documentElement.classList.remove("dark-glass");
+        }
+      }
+
+      function schedulePalette(image) {
+        const now = Date.now();
+        if (now - lastPaletteUpdate < 1000) return;
+        lastPaletteUpdate = now;
+        applyPalette(image);
+      }
+
+      function receive(message) {
+        if (typeof message !== "string") return;
+        if (message.startsWith("background|")) {
+          staticBackdrop.onload = () => schedulePalette(staticBackdrop);
+          staticBackdrop.src = message.slice(11);
+          staticBackdrop.style.display = "block";
+        } else if (message.startsWith("video|")) {
+          videoUrl = message.slice(6);
+          videoBackdrop.onload = () => {
+            videoBackdrop.style.display = "block";
+            staticBackdrop.style.display = "none";
+            schedulePalette(videoBackdrop);
+          };
+          videoBackdrop.src = videoUrl;
+        } else if (message === "unlockFailed") {
+          showError(settings.language === "zh" ? "密码错误" : "Incorrect password");
+          password.focus({ preventScroll: true });
+        } else if (message === "unlocked") {
+          document.body.classList.add("unlocked");
+          setTimeout(() => bridge("close"), 500);
+        } else if (message === "restartPrompt") {
+          restartModal.classList.add("show");
+          restartModal.setAttribute("aria-hidden", "false");
+          byId("cancelRestart").focus({ preventScroll: true });
+        } else if (message === "restartFailed") {
+          restartModal.classList.remove("show");
+          restartModal.setAttribute("aria-hidden", "true");
+          showError(settings.language === "zh"
+            ? "无法重启，请检查系统策略和账户权限。"
+            : "Unable to restart. Check system policy and account permissions.");
+        } else if (message.startsWith("mediaError|")) {
+          mediaError.textContent = message.slice(11);
+          mediaError.classList.add("show");
+          clearTimeout(mediaErrorTimer);
+          mediaErrorTimer = setTimeout(() => mediaError.classList.remove("show"), 6500);
+        } else if (message.startsWith("securityError|")) {
+          mediaError.textContent = message.slice(14);
+          mediaError.classList.add("show");
+          clearTimeout(mediaErrorTimer);
+          mediaErrorTimer = setTimeout(() => mediaError.classList.remove("show"), 6500);
+        }
+      }
+
+      function initialize(options) {
+        settings = { ...settings, ...options };
+        const chinese = settings.language === "zh";
+        document.documentElement.lang = chinese ? "zh-CN" : "en";
+        document.title = chinese ? "锁屏" : "Lock Screen";
+        byId("welcome").textContent = settings.welcome || (chinese ? "系统已锁定" : "System locked");
+        byId("username").textContent = settings.username || (chinese ? "用户" : "User");
+        byId("accountLabel").textContent = chinese ? "输入密码以解锁" : "Enter your password to unlock";
+        password.placeholder = chinese ? "密码" : "Password";
+        password.setAttribute("aria-label", chinese ? "密码" : "Password");
+        byId("unlock").textContent = chinese ? "解锁" : "Unlock";
+        byId("dialogTitle").textContent = chinese ? "安全提示" : "Security notice";
+        byId("dialogCopy").textContent = chinese
+          ? "密码已连续错误超过 5 次。是否要重启电脑？"
+          : "The password has been incorrect more than 5 times. Do you want to restart the computer?";
+        byId("cancelRestart").textContent = chinese ? "取消" : "Cancel";
+        byId("confirmRestart").textContent = chinese ? "重启" : "Restart";
+        byId("avatar").src = "default_icon.png";
+        staticBackdrop.style.objectFit = settings.crop === "contain" ? "contain" :
+          settings.crop === "stretch" ? "fill" : "cover";
+        if (settings.background) {
+          staticBackdrop.onload = () => schedulePalette(staticBackdrop);
+          staticBackdrop.src = settings.background;
+          staticBackdrop.style.display = "block";
+          staticBackdrop.onerror = () => {
+            mediaError.textContent = chinese ? "无法加载背景图片。" : "Unable to load the background image.";
+            mediaError.classList.add("show");
+          };
+        }
+        if (settings.mediaError) receive("mediaError|" + settings.mediaError);
+        tick();
+        scene.classList.add("ready");
+      }
+
+      byId("accountCard").addEventListener("submit", event => {
+        event.preventDefault();
+        error.classList.remove("show");
+        if (!bridge("unlock|" + encodeURIComponent(password.value))) return;
+        password.value = "";
+      });
+
+      document.addEventListener("pointerdown", event => {
+        if (event.target.closest(".modal")) return;
+        activate(event.target === password);
+      });
+
+      document.addEventListener("keydown", event => {
+        if (event.key === "Escape" && restartModal.classList.contains("show")) {
+          restartModal.classList.remove("show");
+          restartModal.setAttribute("aria-hidden", "true");
+          return;
+        }
+        if (!active && !event.ctrlKey && !event.altKey && !event.metaKey) {
+          activate(true);
+        }
+      });
+
+      byId("cancelRestart").addEventListener("click", () => {
+        restartModal.classList.remove("show");
+        restartModal.setAttribute("aria-hidden", "true");
+      });
+
+      byId("confirmRestart").addEventListener("click", () => bridge("restart|yes"));
+      restartModal.addEventListener("click", event => {
+        if (event.target === restartModal) {
+          restartModal.classList.remove("show");
+          restartModal.setAttribute("aria-hidden", "true");
+        }
+      });
+
+      const webview = window.chrome && window.chrome.webview;
+      if (webview) webview.addEventListener("message", event => receive(event.data));
+      window.lockScreen = { initialize };
+      if (webview) webview.postMessage("ready");
+      tick();
+      setInterval(tick, 250);
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,552 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data:; connect-src 'none';">
+  <title>Lock Screen Settings</title>
+  <script type="module" src="vendor/material-web.js"></script>
+  <style>
+    @font-face {
+      font-family: "Google Sans";
+      src: url("GoogleSans-v14.000/build/GoogleSans/variable/GoogleSans%5BGRAD%2Copsz%2Cwght%5D.ttf") format("truetype");
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+    }
+    @font-face {
+      font-family: "Source Han Sans SC";
+      src: url("assets/fonts/SourceHanSansSC-Regular.otf") format("opentype");
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+    }
+
+    :root {
+      color-scheme: light;
+      /* M3 tonal palette — simplified light scheme */
+      --md-sys-color-primary: #5740a5;
+      --md-sys-color-on-primary: #ffffff;
+      --md-sys-color-primary-container: #e9ddff;
+      --md-sys-color-on-primary-container: #241047;
+      --md-sys-color-surface: #fffdf8;
+      --md-sys-color-on-surface: #201a2b;
+      --md-sys-color-on-surface-variant: #50465d;
+      --md-sys-color-outline: #79747e;
+      --md-sys-color-outline-variant: #d3c8dc;
+      --md-sys-color-surface-container-low: #f6f1fa;
+      --md-sys-color-surface-container: #f0eaf5;
+      --md-sys-color-error: #8c1d18;
+      --md-sys-color-on-error: #ffffff;
+
+      --md-ref-typeface-plain: "Google Sans", "Source Han Sans SC", sans-serif;
+      --md-ref-typeface-brand: "Google Sans", "Source Han Sans SC", sans-serif;
+      font: 15px/1.5 "Google Sans", "Source Han Sans SC", sans-serif;
+      background: var(--md-sys-color-surface-container-low);
+      color: var(--md-sys-color-on-surface);
+    }
+
+    * { box-sizing: border-box; }
+
+    html[lang="zh"] body { font-family: "Source Han Sans SC", "Google Sans", sans-serif; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      background: var(--md-sys-color-surface-container-low);
+    }
+
+    /* ---- Layout: M3 breakpoints ---- */
+    .page {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 16px;
+    }
+
+    @media (min-width: 600px) {
+      .page { padding: 24px; }
+    }
+
+    .topbar {
+      display: flex;
+      min-height: auto;
+      align-items: center;
+      margin: 0 0 24px;
+      padding: 24px;
+      border: none;
+      border-radius: 16px;
+      background: var(--md-sys-color-primary-container);
+    }
+
+    @media (min-width: 840px) {
+      .topbar { padding: 32px; }
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(22px, 3.5vw, 28px);
+      line-height: 1.27;
+      font-weight: 400;
+      letter-spacing: 0;
+    }
+
+    .subtitle {
+      margin: 4px 0 0;
+      color: var(--md-sys-color-on-primary-container);
+      font-size: 14px;
+      opacity: 0.85;
+    }
+
+    /* ---- Grid ---- */
+    .layout {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 600px) {
+      .layout {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .card.wide { grid-column: 1 / -1; }
+    }
+
+    /* ---- Card ---- */
+    .card {
+      min-width: 0;
+      padding: 16px;
+      border: none;
+      border-radius: 16px;
+      background: var(--md-sys-color-surface);
+      box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 1px 3px rgba(0,0,0,.04);
+    }
+
+    @media (min-width: 600px) {
+      .card { padding: 24px; }
+    }
+
+    .card-title {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin: 0 0 20px;
+      font-size: 18px;
+      line-height: 1.33;
+      font-weight: 500;
+    }
+
+    .number {
+      display: grid;
+      width: 32px;
+      height: 32px;
+      flex: 0 0 32px;
+      place-items: center;
+      border-radius: 8px;
+      background: var(--md-sys-color-primary-container);
+      color: var(--md-sys-color-on-primary-container);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    /* ---- Fields ---- */
+    .field {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: 8px;
+      margin: 0 0 16px;
+    }
+    .field:last-child { margin-bottom: 0; }
+
+    .label {
+      color: var(--md-sys-color-on-surface-variant);
+      font-size: 12px;
+      font-weight: 500;
+      letter-spacing: 0.4px;
+      text-transform: none;
+    }
+
+    .hint {
+      margin: 0;
+      color: var(--md-sys-color-on-surface-variant);
+      font-size: 12px;
+    }
+
+    md-outlined-text-field,
+    md-outlined-select {
+      width: 100%;
+      --md-outlined-text-field-container-shape: 12px;
+      --md-outlined-select-text-field-container-shape: 12px;
+      --md-outlined-text-field-focus-outline-color: var(--md-sys-color-primary);
+      font-family: inherit;
+    }
+
+    .input-action {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .input-action md-outlined-text-field { min-width: 0; }
+
+    md-filled-tonal-button,
+    md-filled-button {
+      --md-filled-button-container-shape: 9999px;
+      --md-filled-button-label-text-font: "Google Sans", "Source Han Sans SC", sans-serif;
+      white-space: nowrap;
+    }
+
+    md-checkbox {
+      --md-checkbox-container-shape: 4px;
+      --md-checkbox-selected-container-color: var(--md-sys-color-primary);
+    }
+
+    /* ---- Clock preview ---- */
+    .clock-preview {
+      display: inline-flex;
+      min-width: 200px;
+      min-height: 80px;
+      align-items: center;
+      justify-content: center;
+      padding: 12px 24px;
+      border-radius: 16px;
+      background: var(--md-sys-color-surface-container);
+      color: var(--md-sys-color-on-surface);
+      box-shadow: none;
+      font-size: 32px;
+      font-weight: 400;
+      letter-spacing: 0;
+      line-height: 1.25;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .preview-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 16px;
+    }
+
+    /* ---- Footer ---- */
+    .footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 16px;
+      margin-top: 24px;
+      padding: 0;
+    }
+
+    .primary {
+      min-width: 160px;
+      --md-filled-button-container-height: 40px;
+    }
+
+    @media (max-width: 599px) {
+      .footer { flex-direction: column-reverse; }
+      .primary { width: 100%; }
+    }
+
+    /* ---- Toast (success only) ---- */
+    .toast {
+      position: fixed;
+      right: 16px;
+      bottom: 16px;
+      z-index: 5;
+      max-width: min(360px, calc(100vw - 32px));
+      padding: 12px 16px;
+      border-radius: 8px;
+      background: #322f35;
+      color: #f4eff7;
+      box-shadow: 0 4px 12px rgba(0,0,0,.2);
+      font-size: 14px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(8px);
+      transition: opacity .2s ease, transform .2s ease;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    @media (min-width: 600px) {
+      .toast { right: 24px; bottom: 24px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <header class="topbar">
+      <div>
+        <h1 data-en="Lock screen" data-zh="锁屏设置">Lock screen</h1>
+        <p class="subtitle" data-en="Personalize the look and feel of your lock screen." data-zh="设置锁屏背景与基本显示内容。">Personalize the look and feel of your lock screen.</p>
+      </div>
+    </header>
+
+    <form id="settings">
+      <div class="layout">
+        <section class="card" aria-labelledby="security-title">
+          <h2 class="card-title" id="security-title"><span class="number">01</span><span data-en="Security" data-zh="安全设置">Security</span></h2>
+          <div class="field">
+            <span class="label" data-en="Lock password" data-zh="锁屏密码">Lock password</span>
+            <md-outlined-text-field id="password" type="password" autocomplete="new-password" label="Lock password"></md-outlined-text-field>
+            <span class="hint" id="passwordHint" data-en="Enter a new password to change it. Leave blank to keep your current password." data-zh="输入新密码以修改；留空则保留当前密码。">Enter a new password to change it. Leave blank to keep your current password.</span>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="appearance-title">
+          <h2 class="card-title" id="appearance-title"><span class="number">02</span><span data-en="Background" data-zh="背景媒体">Background</span></h2>
+          <label class="field">
+            <span class="label" data-en="Image or video file" data-zh="图片或视频文件">Image or video file</span>
+            <span class="input-action">
+              <md-outlined-text-field id="background" spellcheck="false" label="Media file path"></md-outlined-text-field>
+              <md-filled-tonal-button id="browse" type="button" data-en="Browse" data-zh="浏览">Browse</md-filled-tonal-button>
+            </span>
+            <span class="hint" data-en="FFmpeg plays video, GIF, APNG and animated WebP files." data-zh="FFmpeg 支持播放视频、GIF、APNG 和 WebP 动图。">FFmpeg plays video, GIF, APNG and animated WebP files.</span>
+          </label>
+          <label class="field">
+            <span class="label" data-en="Image crop mode" data-zh="图片裁切模式">Image crop mode</span>
+            <md-outlined-select id="crop" label="Image crop mode">
+              <md-select-option value="cover" selected><span slot="headline" data-en="Cover — fill and crop" data-zh="Cover — 铺满并裁切">Cover — fill and crop</span></md-select-option>
+              <md-select-option value="contain"><span slot="headline" data-en="Contain — fit entire image" data-zh="Contain — 完整显示">Contain — fit entire image</span></md-select-option>
+              <md-select-option value="zoom"><span slot="headline" data-en="Zoom — fill, keep aspect ratio" data-zh="Zoom — 等比放大铺满">Zoom — fill, keep aspect ratio</span></md-select-option>
+              <md-select-option value="stretch"><span slot="headline" data-en="Stretch — fill, ignore ratio" data-zh="Stretch — 拉伸铺满">Stretch — fill, ignore ratio</span></md-select-option>
+            </md-outlined-select>
+          </label>
+        </section>
+
+        <section class="card wide" aria-labelledby="personal-title">
+          <h2 class="card-title" id="personal-title"><span class="number">03</span><span data-en="On-screen details" data-zh="显示内容">On-screen details</span></h2>
+          <div class="layout">
+            <label class="field">
+              <span class="label" data-en="Welcome text" data-zh="欢迎文字">Welcome text</span>
+              <md-outlined-text-field id="welcome" label="Welcome text"></md-outlined-text-field>
+            </label>
+            <label class="field">
+              <span class="label" data-en="Username label" data-zh="用户名标签">Username label</span>
+              <md-outlined-text-field id="username" label="Username label"></md-outlined-text-field>
+            </label>
+            <label class="field">
+              <span class="label" data-en="Time format" data-zh="时间格式">Time format</span>
+              <md-outlined-text-field id="timeFormat" spellcheck="false" label="Time format"></md-outlined-text-field>
+            </label>
+            <label class="field">
+              <span class="label" data-en="Time font family" data-zh="时间字体">Time font family</span>
+              <md-outlined-text-field id="timeFont" spellcheck="false" label="Time font family"></md-outlined-text-field>
+            </label>
+            <label class="field">
+              <span class="label" data-en="Information font family" data-zh="信息字体">Information font family</span>
+              <md-outlined-text-field id="infoFont" spellcheck="false" label="Information font family"></md-outlined-text-field>
+            </label>
+            <label class="field">
+              <span class="label" data-en="Language" data-zh="语言">Language</span>
+              <md-outlined-select id="language" label="Language">
+                <md-select-option value="en" selected><span slot="headline">English</span></md-select-option>
+                <md-select-option value="zh"><span slot="headline">中文</span></md-select-option>
+              </md-outlined-select>
+            </label>
+          </div>
+        </section>
+
+        <section class="card wide" aria-labelledby="preview-title">
+          <h2 class="card-title" id="preview-title"><span class="number">04</span><span data-en="Live clock preview" data-zh="实时时间预览">Live clock preview</span></h2>
+          <div class="preview-row">
+            <time class="clock-preview" id="clockPreview" aria-live="off">00:00:00</time>
+          </div>
+        </section>
+      </div>
+      <footer class="footer">
+        <md-filled-button class="primary" id="save" type="button" data-en="Save changes" data-zh="保存更改">Save changes</md-filled-button>
+      </footer>
+    </form>
+  </main>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <md-dialog id="errorDialog">
+    <div slot="headline" id="errorDialogHeadline" data-en="Cannot save settings" data-zh="无法保存设置">Cannot save settings</div>
+    <div slot="content" id="errorDialogContent"></div>
+    <div slot="actions">
+      <md-text-button id="errorDialogClose" data-en="OK" data-zh="确定">OK</md-text-button>
+    </div>
+  </md-dialog>
+
+  <script>
+    (() => {
+      const byId = id => document.getElementById(id);
+      const fields = {
+        password: byId("password"),
+        background: byId("background"),
+        crop: byId("crop"),
+        welcome: byId("welcome"),
+        username: byId("username"),
+        timeFormat: byId("timeFormat"),
+        timeFont: byId("timeFont"),
+        infoFont: byId("infoFont"),
+        language: byId("language")
+      };
+      const bridge = window.chrome && window.chrome.webview;
+      let toastTimer;
+      let hasPassword = false;
+
+      function toast(message) {
+        const node = byId("toast");
+        node.textContent = message;
+        node.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => node.classList.remove("show"), 3200);
+      }
+
+      function showError(message) {
+        byId("errorDialogContent").textContent = message;
+        const dialog = byId("errorDialog");
+        if (typeof dialog.show === "function") dialog.show();
+        else dialog.setAttribute("open", "");
+      }
+
+      byId("errorDialogClose").addEventListener("click", () => {
+        const dialog = byId("errorDialog");
+        if (typeof dialog.close === "function") dialog.close();
+        else dialog.removeAttribute("open");
+      });
+
+      function passwordHintText(lang) {
+        if (!hasPassword) {
+          return lang === "zh"
+            ? "必须设置锁屏密码，不允许使用空密码。"
+            : "A lock password is required. Empty passwords are not allowed.";
+        }
+        return lang === "zh"
+          ? "输入新密码以修改；留空则保留当前密码。"
+          : "Enter a new password to change it. Leave blank to keep your current password.";
+      }
+
+      function setLanguage(language) {
+        const lang = language === "zh" ? "zh" : "en";
+        document.documentElement.lang = lang;
+        document.querySelectorAll("[data-en][data-zh]").forEach(node => {
+          node.textContent = node.dataset[lang];
+        });
+        fields.password.setAttribute("label", lang === "zh" ? "锁屏密码" : "Lock password");
+        fields.background.setAttribute("label", lang === "zh" ? "媒体文件路径" : "Media file path");
+        fields.welcome.setAttribute("label", lang === "zh" ? "欢迎文字" : "Welcome text");
+        fields.username.setAttribute("label", lang === "zh" ? "用户名标签" : "Username label");
+        fields.timeFormat.setAttribute("label", lang === "zh" ? "时间格式" : "Time format");
+        fields.timeFont.setAttribute("label", lang === "zh" ? "时间字体" : "Time font family");
+        fields.infoFont.setAttribute("label", lang === "zh" ? "信息字体" : "Information font family");
+        fields.crop.setAttribute("label", lang === "zh" ? "图片裁切模式" : "Image crop mode");
+        fields.language.setAttribute("label", lang === "zh" ? "语言" : "Language");
+        fields.password.placeholder = hasPassword
+          ? (lang === "zh" ? "留空以保留当前密码" : "Leave empty to keep your current password")
+          : (lang === "zh" ? "必须设置锁屏密码" : "A lock password is required");
+        fields.background.placeholder = lang === "zh" ? "选择本地媒体文件" : "Choose a local media file";
+        fields.timeFormat.placeholder = "HH:mm:ss";
+        const hint = byId("passwordHint");
+        hint.textContent = passwordHintText(lang);
+        hint.dataset.en = passwordHintText("en");
+        hint.dataset.zh = passwordHintText("zh");
+        byId("errorDialogHeadline").textContent = lang === "zh" ? "无法保存设置" : "Cannot save settings";
+        byId("errorDialogClose").textContent = lang === "zh" ? "确定" : "OK";
+      }
+
+      function pad(value) { return String(value).padStart(2, "0"); }
+
+      function formatClock(format, date) {
+        const hour24 = date.getHours();
+        const hour12 = hour24 % 12 || 12;
+        let output = "";
+        for (let i = 0; i < format.length;) {
+          let token = format[i];
+          let percent = false;
+          if (token === "%" && i + 1 < format.length) {
+            percent = true;
+            token = format[++i];
+          }
+          const doubled = !percent && format[i + 1] === token;
+          if (doubled) i++;
+          const padded = doubled || percent;
+          const value = token === "H" ? (padded ? pad(hour24) : String(hour24))
+            : token === "h" || token === "I" ? (padded ? pad(hour12) : String(hour12))
+            : token === "m" || token === "M" ? (padded ? pad(date.getMinutes()) : String(date.getMinutes()))
+            : token === "s" || token === "S" ? (padded ? pad(date.getSeconds()) : String(date.getSeconds()))
+            : token === "t" || token === "p" ? (hour24 < 12 ? "AM" : "PM")
+            : null;
+          output += value === null ? (percent ? "%" : "") + token : value;
+          i++;
+        }
+        return output || pad(hour24) + ":" + pad(date.getMinutes()) + ":" + pad(date.getSeconds());
+      }
+
+      function updatePreview() {
+        const font = fields.timeFont.value || "Google Sans";
+        const el = byId("clockPreview");
+        el.textContent = formatClock(fields.timeFormat.value || "HH:mm:ss", new Date());
+        el.style.fontFamily = '"' + font.replace(/["\\]/g, "") + '", "Google Sans", "Source Han Sans SC", sans-serif';
+      }
+
+      window.applySettings = settings => {
+        fields.background.value = settings.background || "";
+        fields.crop.value = settings.crop || "cover";
+        fields.welcome.value = settings.welcome || "";
+        fields.username.value = settings.username || "";
+        fields.timeFormat.value = settings.timeFormat || "HH:mm:ss";
+        fields.timeFont.value = settings.timeFont || "Google Sans";
+        fields.infoFont.value = settings.infoFont || (settings.language === "zh" ? "Source Han Sans SC" : "Google Sans");
+        fields.language.value = settings.language === "zh" ? "zh" : "en";
+        hasPassword = !!settings.hasPassword;
+        fields.password.value = "";
+        setLanguage(fields.language.value);
+        updatePreview();
+      };
+
+      function postMessage(message) {
+        if (bridge) bridge.postMessage(message);
+        else toast("Configuration bridge is available in the Windows app.");
+      }
+
+      byId("browse").addEventListener("click", () => postMessage("browse"));
+      byId("save").addEventListener("click", () => byId("settings").requestSubmit());
+      fields.language.addEventListener("change", () => setLanguage(fields.language.value));
+      fields.timeFormat.addEventListener("input", updatePreview);
+      fields.timeFont.addEventListener("input", updatePreview);
+
+      byId("settings").addEventListener("submit", event => {
+        event.preventDefault();
+        const password = fields.password.value;
+
+        if (!password && !hasPassword) {
+          showError(fields.language.value === "zh"
+            ? "必须设置锁屏密码，不允许使用空密码。"
+            : "A lock password is required. Empty passwords are not allowed.");
+          fields.password.focus();
+          return;
+        }
+
+        const values = [
+          password, fields.background.value, fields.crop.value,
+          fields.welcome.value, fields.username.value, fields.timeFormat.value,
+          fields.timeFont.value, fields.infoFont.value, fields.language.value,
+          password ? "set" : "keep"
+        ];
+        postMessage("save|" + values.map(v => encodeURIComponent(v)).join("|"));
+      });
+
+      if (bridge) {
+        bridge.addEventListener("message", event => {
+          const message = String(event.data || "");
+          if (message === "saved") {
+            fields.password.value = "";
+            if (fields.password.value) hasPassword = true;
+            toast(fields.language.value === "zh" ? "配置已保存" : "Settings saved");
+          } else if (message.startsWith("selected|")) {
+            fields.background.value = message.slice("selected|".length);
+          } else if (message.startsWith("error|")) {
+            showError(message.slice("error|".length));
+          }
+        });
+      }
+
+      setLanguage("en");
+      updatePreview();
+      setInterval(updatePreview, 1000);
+    })();
+  </script>
+</body>
+</html>
