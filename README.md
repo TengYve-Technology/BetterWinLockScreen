@@ -57,6 +57,4 @@ build.bat
 
 ## 贡献者
 
----
-
 ![](https://github.com/TengYve-Technology/BetterWinLockScreen/graphs/contributors)
